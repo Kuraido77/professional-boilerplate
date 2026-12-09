@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { UserService } from '../services/userService';
+import { AppDataSource } from '../config/data-source';
+import { User } from '../entities/User';
 import { sendSuccess, sendCreated, sendNoContent, sendPaginated, createPaginationMeta } from '../utils/response';
 import { createLogger } from '../utils/logger';
 
@@ -51,5 +53,65 @@ export class UserController {
         
         logger.info('User deleted', { userId: id });
         sendNoContent(res);
+    }
+
+    static async updateRole(req: Request, res: Response) {
+        const id = Number(req.params.id);
+        const { role } = req.body;
+
+        if (!['Admin', 'User'].includes(role)) {
+            return res.status(400).json({ message: 'Invalid role. Must be Admin or User.' });
+        }
+
+        const userRepository = AppDataSource.getRepository(User);
+        const user = await userRepository.findOne({ where: { id } });
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        user.role = role;
+        await userRepository.save(user);
+
+        return res.json({
+            message: `Updated ${user.name}'s role to ${role}.`,
+            data: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                isActive: user.isActive,
+                isVerified: user.isVerified,
+                createdAt: user.createdAt,
+            },
+        });
+    }
+
+    static async updateStatus(req: Request, res: Response) {
+        const id = Number(req.params.id);
+        const { isActive } = req.body;
+
+        const userRepository = AppDataSource.getRepository(User);
+        const user = await userRepository.findOne({ where: { id } });
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        user.isActive = typeof isActive === 'boolean' ? isActive : !user.isActive;
+        await userRepository.save(user);
+
+        return res.json({
+            message: `${user.isActive ? 'Enabled' : 'Disabled'} ${user.name}.`,
+            data: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                isActive: user.isActive,
+                isVerified: user.isVerified,
+                createdAt: user.createdAt,
+            },
+        });
     }
 }

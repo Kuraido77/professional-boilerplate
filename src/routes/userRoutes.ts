@@ -40,6 +40,18 @@ userRoutes.put(
     asyncHandler(UserController.update)
 );
 
+userRoutes.patch(
+    '/:id/role',
+    validate(idParamSchema, 'params'),
+    asyncHandler(UserController.updateRole)
+);
+
+userRoutes.patch(
+    '/:id/status',
+    validate(idParamSchema, 'params'),
+    asyncHandler(UserController.updateStatus)
+);
+
 userRoutes.delete(
     '/:id',
     validate(idParamSchema, 'params'),
