@@ -20,7 +20,7 @@ export class VerificationService {
     /**
      * Register new user as verified Admin (skips SMTP hang on Render)
      */
-    static async register(input: RegisterInput) {
+static async register(input: RegisterInput) {
         const { name, email, password, age } = input;
 
         // 1. Check if email already exists
@@ -32,25 +32,41 @@ export class VerificationService {
         // 2. Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // 3. Create user directly as verified Admin for testing
+        // 3. Generate verification token
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+        const verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+        // 4. Create user as Admin (unverified until preview link is clicked)
         const user = userRepository.create({
             name,
             email,
             password: hashedPassword,
-            age,
+            age: age || undefined,
             role: 'Admin',
-            isVerified: true,
-            verificationToken: null,
-            verificationTokenExpiry: null,
+            isVerified: false,
+            verificationToken,
+            verificationTokenExpiry,
         });
 
         await userRepository.save(user);
 
-        logger.info('User registered as verified Admin', { email, userId: user.id });
+        // 5. Build simulated verification URL (skips Render free-tier SMTP hang)
+        const frontendUrl = (process.env.FRONTEND_URL || 'https://firstdeploy-chi.vercel.app')
+            .split(',')[0]
+            .trim()
+            .replace(/\/$/, '');
+        const verificationUrl = `${frontendUrl}/verify-email?token=${verificationToken}`;
+
+        logger.info('User registered as Admin with simulated verification URL', {
+            email,
+            userId: user.id,
+        });
 
         return {
-            message: 'Registration successful (Admin role assigned). You can now log in.',
+            message:
+                'Registration successful (Admin role assigned)! Click the verification preview link below to activate your account.',
             userId: user.id,
+            verificationUrl,
         };
     }
 
