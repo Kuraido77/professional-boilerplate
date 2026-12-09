@@ -70,14 +70,6 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password');
         }
 
-        // Check if email is verified
-        if (!user.isVerified) {
-            logger.warn('Login attempt for unverified account', { email });
-            throw new UnauthorizedError(
-                'Please verify your email address before logging in. Check your inbox for the verification link.'
-            );
-        }
-
         // 2. Check if user is active
         if (!user.isActive) {
             logger.warn('Login attempt for inactive account', { email });
@@ -92,12 +84,25 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password');
         }
 
-        // 3.5 Promote first account to Admin if no Admin exists in the database yet
+        // 3.5 Normalize lowercase roles & promote first account to Admin if none exists
+        let needsSave = false;
+        if (user.role === 'user') {
+            user.role = 'User';
+            needsSave = true;
+        } else if (user.role === 'admin') {
+            user.role = 'Admin';
+            needsSave = true;
+        }
+
         const adminCount = await userRepository.count({ where: { role: 'Admin' } });
         if (adminCount === 0) {
             user.role = 'Admin';
-            await userRepository.save(user);
+            needsSave = true;
             logger.info('Promoted first account to Admin', { userId: user.id, email });
+        }
+
+        if (needsSave) {
+            await userRepository.save(user);
         }
 
         const userRole = user.role || 'User';
