@@ -17,6 +17,17 @@ interface LoginInput {
 interface TokenPayload {
     userId: number;
     email: string;
+    role: string;
+}
+
+interface UserProfile {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    isActive: boolean;
+    isVerified: boolean;
+    createdAt: Date;
 }
 
 interface AuthResponse {
@@ -25,6 +36,10 @@ interface AuthResponse {
         id: number;
         email: string;
         name: string;
+        role: string;
+        isActive: boolean;
+        isVerified: boolean;
+        createdAt: Date;
     };
 }
 
@@ -35,25 +50,27 @@ export class AuthService {
     static async login(input: LoginInput): Promise<AuthResponse> {
         const { email, password } = input;
 
-        // 1. Find user by email (include password for comparison)
+        // 1. Find user by email (include password, role, and createdAt)
         const user = await userRepository.findOne({
             where: { email },
             select: {
                 id: true,
                 email: true,
                 name: true,
+                role: true,
                 password: true,
                 isActive: true,
                 isVerified: true,
+                createdAt: true,
             },
         });
-        
+
         if (!user) {
             logger.warn('Login attempt with non-existent email', { email });
             throw new UnauthorizedError('Invalid email or password');
         }
-        // ADD THIS CHECK RIGHT AFTER:
-        // Check if email is verified 
+
+        // Check if email is verified
         if (!user.isVerified) {
             logger.warn('Login attempt for unverified account', { email });
             throw new UnauthorizedError(
@@ -75,25 +92,40 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password');
         }
 
-        // 4. Generate JWT token
+        // 3.5 Promote first account to Admin if no Admin exists in the database yet
+        const adminCount = await userRepository.count({ where: { role: 'Admin' } });
+        if (adminCount === 0) {
+            user.role = 'Admin';
+            await userRepository.save(user);
+            logger.info('Promoted first account to Admin', { userId: user.id, email });
+        }
+
+        const userRole = user.role || 'User';
+
+        // 4. Generate JWT token (include role for adminMiddleware & taskController)
         const tokenPayload: TokenPayload = {
             userId: user.id,
             email: user.email,
+            role: userRole,
         };
 
         const token = jwt.sign(tokenPayload, config.jwt.secret, {
             expiresIn: config.jwt.expiresIn as jwt.SignOptions['expiresIn'],
         });
 
-        logger.info('User logged in successfully', { userId: user.id, email });
+        logger.info('User logged in successfully', { userId: user.id, email, role: userRole });
 
-        // 5. Return token and user data (without password)
+        // 5. Return token and full user data (without password)
         return {
             token,
             user: {
                 id: user.id,
                 email: user.email,
                 name: user.name,
+                role: userRole,
+                isActive: user.isActive,
+                isVerified: user.isVerified,
+                createdAt: user.createdAt,
             },
         };
     }
@@ -121,16 +153,16 @@ export class AuthService {
     /**
      * Get user from token (useful for getting full user data)
      */
-    static async getUserFromToken(token: string): Promise<User> {
+    static async getUserFromToken(token: string): Promise<UserProfile> {
         const decoded = await this.verifyToken(token);
 
         const user = await userRepository.findOne({
-            where: { id: decoded.userId }, 
-
+            where: { id: decoded.userId },
             select: {
                 id: true,
                 email: true,
                 name: true,
+                role: true,
                 isActive: true,
                 createdAt: true,
                 isVerified: true,
@@ -145,6 +177,14 @@ export class AuthService {
             throw new UnauthorizedError('Account is deactivated');
         }
 
-        return user;
+        return {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role || 'User',
+            isActive: user.isActive,
+            isVerified: user.isVerified,
+            createdAt: user.createdAt,
+        };
     }
 }

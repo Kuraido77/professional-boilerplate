@@ -2,7 +2,7 @@ import { DataSource } from 'typeorm';
 import { config } from './env';
 import { User } from '../entities/User';
 import path from 'path';
-
+import { Task } from '../entities/Task';
 export const AppDataSource = new DataSource({
     type: 'mysql',
     host: config.db.host,
@@ -10,7 +10,7 @@ export const AppDataSource = new DataSource({
     username: config.db.username,
     password: config.db.password,
     database: config.db.database,
-    entities: [User],
+    entities: [User, Task],
     synchronize: false,
     migrations: [path.join(__dirname, '../migrations/*.{ts,js}')],
     logging: config.isDev ? ['error', 'warn'] : ['error'],

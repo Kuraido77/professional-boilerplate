@@ -46,7 +46,17 @@ export class UserService {
             }
         }
 
-        const payload = { ...data };
+        // Make the very first account in the database an auto-verified Admin
+        const userCount = await this.repo.count();
+        const isFirstUser = userCount === 0;
+
+        const payload: Partial<User> = {
+            ...data,
+            role: isFirstUser ? 'Admin' : (data.role || 'User'),
+            isVerified: isFirstUser ? true : (data.isVerified ?? false),
+            isActive: data.isActive ?? true,
+        };
+
         if (payload.password) {
             payload.password = await bcrypt.hash(payload.password, 10);
         }
