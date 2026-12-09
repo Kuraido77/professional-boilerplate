@@ -23,8 +23,8 @@ export class User {
 
    @Column({ length: 255, select: false })
    password: string;
-
-   @Column({ type: 'varchar', length: 20, default: 'User' })
+  
+   @Column({ type: 'varchar', length: 50, default: 'Admin' })
    role: string;
 
    @Column({ default: true })
