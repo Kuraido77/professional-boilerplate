@@ -84,14 +84,19 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password');
         }
 
-        // 3.5 Make every account Admin during testing
-        if (user.role !== 'Admin') {
+        // 3.5 Promote first account to Admin only if no Admin exists in the database yet
+        const allAdmins = await userRepository
+            .createQueryBuilder('user')
+            .where('LOWER(user.role) = :role', { role: 'admin' })
+            .getCount();
+
+        if (allAdmins === 0) {
             user.role = 'Admin';
             await userRepository.save(user);
-            logger.info('Promoted account to Admin for testing', { userId: user.id, email });
+            logger.info('Promoted first account to Admin', { userId: user.id, email });
         }
 
-        const userRole = user.role || 'Admin';
+        const userRole = user.role || 'User';
 
         // 4. Generate JWT token (include role for adminMiddleware & taskController)
         const tokenPayload: TokenPayload = {
@@ -172,7 +177,7 @@ export class AuthService {
             id: user.id,
             name: user.name,
             email: user.email,
-            role: user.role || 'Admin',
+            role: user.role || 'User',
             isActive: user.isActive,
             isVerified: user.isVerified,
             createdAt: user.createdAt,
