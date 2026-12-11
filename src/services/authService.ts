@@ -25,6 +25,7 @@ interface UserProfile {
     name: string;
     email: string;
     role: string;
+    gender?: string | null;
     isActive: boolean;
     isVerified: boolean;
     createdAt: Date;
@@ -37,6 +38,7 @@ interface AuthResponse {
         email: string;
         name: string;
         role: string;
+        gender?: string | null;
         isActive: boolean;
         isVerified: boolean;
         createdAt: Date;
@@ -50,7 +52,7 @@ export class AuthService {
     static async login(input: LoginInput): Promise<AuthResponse> {
         const { email, password } = input;
 
-        // 1. Find user by email (include password, role, and createdAt)
+        // 1. Find user by email (include password, role, gender, and createdAt)
         const user = await userRepository.findOne({
             where: { email },
             select: {
@@ -58,6 +60,7 @@ export class AuthService {
                 email: true,
                 name: true,
                 role: true,
+                gender: true,
                 password: true,
                 isActive: true,
                 isVerified: true,
@@ -119,6 +122,7 @@ export class AuthService {
                 email: user.email,
                 name: user.name,
                 role: userRole,
+                gender: user.gender ?? null,
                 isActive: user.isActive,
                 isVerified: user.isVerified,
                 createdAt: user.createdAt,
@@ -159,6 +163,7 @@ export class AuthService {
                 email: true,
                 name: true,
                 role: true,
+                gender: true,
                 isActive: true,
                 createdAt: true,
                 isVerified: true,
@@ -178,6 +183,7 @@ export class AuthService {
             name: user.name,
             email: user.email,
             role: user.role || 'User',
+            gender: user.gender ?? null,
             isActive: user.isActive,
             isVerified: user.isVerified,
             createdAt: user.createdAt,
