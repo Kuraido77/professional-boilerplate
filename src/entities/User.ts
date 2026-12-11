@@ -23,8 +23,8 @@ export class User {
 
    @Column({ length: 255, select: false })
    password: string;
-  
-   @Column({ type: 'varchar', length: 50, default: 'Admin' })
+
+   @Column({ type: 'varchar', length: 50, default: 'User' })
    role: string;
 
    @Column({ default: true })
@@ -49,10 +49,13 @@ export class User {
    @Column({ type: 'datetime', nullable: true })
    resetPasswordExpiry: Date | null;
 
-   // === EXISTING FIELDS ===
+   // === EXISTING & PROFILE FIELDS ===
 
    @Column({ type: 'int', nullable: true })
-   age: number;
+   age: number | null;
+
+   @Column({ type: 'varchar', length: 30, nullable: true })
+   gender: string | null;
 
    @CreateDateColumn()
    createdAt: Date;
