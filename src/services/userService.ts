@@ -53,8 +53,9 @@ export class UserService {
         const payload: Partial<User> = {
             ...data,
             role: isFirstUser ? 'Admin' : (data.role || 'User'),
-            isVerified: isFirstUser ? true : (data.isVerified ?? false),
+            isVerified: isFirstUser ? true : (data.isVerified ?? true),
             isActive: data.isActive ?? true,
+            gender: data.gender || null,
         };
 
         if (payload.password) {
