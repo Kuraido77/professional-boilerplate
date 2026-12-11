@@ -10,7 +10,7 @@ export const createUserSchema = Joi.object({
             'string.max': 'Name must not exceed 100 characters',
             'any.required': 'Name is required',
         }),
-    
+
     email: Joi.string()
         .email({ tlds: { allow: false } })
         .required()
@@ -18,7 +18,7 @@ export const createUserSchema = Joi.object({
             'string.email': 'Please provide a valid email address',
             'any.required': 'Email is required',
         }),
-    
+
     password: Joi.string()
         .min(8)
         .max(50)
@@ -29,18 +29,30 @@ export const createUserSchema = Joi.object({
             'string.pattern.base': 'Password must contain at least one letter and one number',
             'any.required': 'Password is required',
         }),
-    
+
+    role: Joi.string()
+        .valid('Admin', 'User')
+        .optional(),
+
     age: Joi.number()
         .integer()
-        .min(13)
-        .max(120)
+        .min(0)
+        .max(150)
+        .allow(null)
+        .optional(),
+
+    gender: Joi.string()
+        .max(30)
+        .allow('', null)
         .optional(),
 });
 
 export const updateUserSchema = Joi.object({
     name: Joi.string().min(2).max(100),
     email: Joi.string().email({ tlds: { allow: false } }),
-    age: Joi.number().integer().min(13).max(120),
+    age: Joi.number().integer().min(0).max(150).allow(null),
+    gender: Joi.string().max(30).allow('', null),
+    role: Joi.string().valid('Admin', 'User'),
     isActive: Joi.boolean(),
 }).min(1);
 
